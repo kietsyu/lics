@@ -2,17 +2,28 @@ import unittest
 from io import StringIO
 from contextlib import redirect_stdout
 
-from lics.main import main
+from lics.main import conversation_loop
 
 
 class TestMain(unittest.TestCase):
-    def test_main_print_running_message(self) -> None:
-        output = StringIO()
+    def test_conversation_loop(self) -> None:
+        inputs = iter(["hello", "quit"])
+        outputs: list[str] = []
 
-        with redirect_stdout(output):
-            main()
+        def fake_input(prompt: str) -> str:
+            return next(inputs)
 
-        self.assertEqual(output.getvalue(), "LICS is running.\n")
+        def fake_output(response: str) -> str:
+            outputs.append(response)
+
+        conversation_loop(fake_input, fake_output)
+
+        self.assertEqual(
+            outputs, [
+                "LICS: I received: hello",
+                "Goodbye.",
+            ],
+        )
 
 
 if __name__ == "__main__":
