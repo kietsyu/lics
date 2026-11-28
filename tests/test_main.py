@@ -1,6 +1,4 @@
 import unittest
-from io import StringIO
-from contextlib import redirect_stdout
 
 from lics.main import conversation_loop
 
@@ -13,7 +11,7 @@ class TestMain(unittest.TestCase):
         def fake_input(prompt: str) -> str:
             return next(inputs)
 
-        def fake_output(response: str) -> str:
+        def fake_output(response: str) -> None:
             outputs.append(response)
 
         conversation_loop(fake_input, fake_output)
