@@ -22,15 +22,20 @@
                       │ passed into
                       ▼
   ┌─────────────────────────────────────────────────────────┐
-  │ Policy Engine: evaluate(proposal) -> PolicyResult       │  ◀── Security Guard (policies.py)
+  │ Policy Engine: evaluate(proposal) -> PolicyResult       │  
   │                                                         │
   │  Step 1: Input Validation                               │
   │  └─ Is target empty or whitespace? ──(Yes)──▶ DENY      │
   │                                                         │
-  │  Step 2: Rule Table Lookup (dict[ActionType, Decision]) │
-  │  ├─ READ_FILE / LIST_DIRECTORY ─────────────▶ ALLOW     │
-  │  ├─ RENAME / DELETE / LAUNCH / POWER / SHOW ▶ CONFIRM   │
-  │  └─ Not found in table (Default Deny) ──────▶ DENY      │
+  │  Step 2: Path Validation                                │
+  │  ├─ target in allowed_roots ──────────────────▶ ALLOW   │
+  │  ├─ target in protected_paths/outside paths ──▶ DENY    │  ◀── Security Guard (policies.py)
+  │  └─ Path manipulation attacks ────────────────▶ DENY    │
+  │                                                         │
+  │  Step 3: Rule Table Lookup (dict[ActionType, Decision]) │
+  │  ├─ READ_FILE / LIST_DIRECTORY ───────────────▶ ALLOW   │
+  │  ├─ RENAME / DELETE / LAUNCH / POWER / SHOW ──▶ CONFIRM │
+  │  └─ Not found in table (Default Deny) ────────▶ DENY    │
   └───────────────────┬─────────────────────────────────────┘
                       │ outputs
                       ▼
@@ -68,6 +73,35 @@ The paperwork (`ActionProposal`) is checked against the policy table (`DEFAULT_P
 - Read-only actions (e.g., `READ_FILE`) -> `ALLOW`
 - Blank or invalid target -> `DENY`
 - Mutating or sensitive actions (e.g., `DELETE_FILE`) -> `CONFIRM`
+
+### Path Validation (`validate_path(target, allowed_roots, protected_paths)` in `paths.py`)
+Architecturally, this is a part of the Policy Engine, but it's the Law Book of system paths (protected paths, allowed paths) - basically what can the `target` be.
+- If `target` is within allowed paths, approval is granted, return a `PolicyResult` with `decision=Decision.ALLOW`.
+- But if `target` is invalid (symlink to protected paths, file path manipulation attacks, empty,...), `validate_path()` will return a `PolicyResult` with `decision=Decision.DENY`.
+The path validation's PolicyResult will not override the Engine Policy. Both of them need to pass in order to grant `Decision.ALLOW` or `Decision.CONFIRM`.
+
+### Visualising Path Validation Module
+```
+target: str
+    │
+    ▼
+1. Empty Check: not target.strip() ────────────────────────(Yes)───────────▶ DENY
+    │ (No)
+    ▼
+2. Canonicalize: Path(target).expanduser().resolve()
+                 (Also canonicalize protected_paths & allowed_roots)
+    │
+    ▼
+3. Blacklist Check (protected_paths — MUST run first)
+   Is resolved_target inside /etc, /boot, ~/.ssh, etc.? ──────(Yes)────────▶ DENY
+    │ (No)
+    ▼
+4. Whitelist Check (allowed_roots)
+   Is resolved_target inside ~/Downloads, ~/Documents, etc.? ─────(Yes)───▶ ALLOW
+    │ (No)
+    ▼
+5. Default Deny (Outside all allowed roots) ───────────────────────────────▶ DENY
+```
 
 ## Decisions (`decisions.py`)
 Defines the three possible stamps (`Decision`: `ALLOW`, `DENY`, and `CONFIRM`) and the stamped slip (`PolicyResult`) that pairs a decision with a human-readable reason.

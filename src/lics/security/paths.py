@@ -1,0 +1,27 @@
+from pathlib import Path
+from collections.abc import Sequence
+from lics.security.decisions import Decision, PolicyResult
+
+
+def validate_path(
+    target: str,
+    allowed_roots: Sequence[Path],
+    protected_paths: Sequence[Path]
+) -> PolicyResult:
+    
+    if not target.strip():
+        return PolicyResult(Decision.DENY, "Target cannot be empty.")
+
+    resolved_target = Path(target.strip()).expanduser().resolve()
+    
+    for path in protected_paths:
+        resolved_protected_path = path.expanduser().resolve()
+        if resolved_target.is_relative_to(resolved_protected_path):
+            return PolicyResult(Decision.DENY, f"Target '{resolved_target}' is inside protected path '{resolved_protected_path}'.")
+
+    for root in allowed_roots:
+        resolved_root = root.expanduser().resolve()
+        if resolved_target.is_relative_to(resolved_root):
+            return PolicyResult(Decision.ALLOW, f"Target '{resolved_target}' is within allowed root '{resolved_root}'.")
+
+    return PolicyResult(Decision.DENY, f"Target '{resolved_target}' is outside all allowed roots.")
