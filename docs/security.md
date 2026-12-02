@@ -105,3 +105,13 @@ target: str
 
 ## Decisions (`decisions.py`)
 Defines the three possible stamps (`Decision`: `ALLOW`, `DENY`, and `CONFIRM`) and the stamped slip (`PolicyResult`) that pairs a decision with a human-readable reason.
+
+## Audit Log (`audit.py`)
+- Log template: `{"timestamp": "2026-12-02T09:39:59.419239+00:00", "action_type": "file.delete", "target": "/home/user/Downloads/deletethis.txt", "decision": "confirm", "approved": true, "outcome": "Target deleted."}`
+- Including:
+    Time: UTC timezone - Y/M/D -> Time -> Timezone (as in template)
+    Action Type: Action Proposal's action type.
+    Target: The Action Proposal's target.
+    Decision: deny/allow/confirm
+    Approved: If Decision is confirm, `approved` is True/False depends on the user confirmation. Else, `approved=None`.
+    Outcome: Description of the action.
