@@ -13,7 +13,7 @@ Target: {proposal.target}
 Reason: {proposal.reason}""")
 
     try:
-        user_confirmation: str = input_function("Approve this action? [y/N]: ").lower().strip()
+        user_confirmation: str = input_function("Approve this action? (This CANNOT be undone) [y/N]: ").lower().strip()
         return True if user_confirmation in {"y", "yes"} else False
     except (KeyboardInterrupt, EOFError):
         return False
