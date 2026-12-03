@@ -1,5 +1,5 @@
 # Security Architecture
-2
+
 ## Visualising the security model 
 ```
   ┌────────────────┐
