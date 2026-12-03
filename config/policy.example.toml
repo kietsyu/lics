@@ -1,0 +1,17 @@
+[paths]
+allowed_roots = ["~/Downloads", "~/Documents", "~/Desktop", "~/Pictures", "~/Videos", "~/Wallpapers", "~/Work", "~/Microsoft", "~/Projects", "~/Music"]
+protected_paths = ["/etc", "/boot", "/usr", "/var", "/sys", "/proc", "~/.ssh", "~/.gnupg"]
+log_file = "~/.local/share/lics/audit.jsonl"
+
+[god_mode_paths]
+allowed_roots = ["~"]
+protected_paths = ["/etc", "/boot", "/usr", "/var", "/sys", "/proc"]
+
+[policies]
+"file.read" = "allow"
+"file.list" = "allow"
+"application.launch" = "allow"
+"file.rename" = "confirm"
+"file.delete" = "confirm"
+"command.show" = "confirm"
+"system.power" = "confirm"

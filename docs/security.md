@@ -1,4 +1,4 @@
-# Security Architecture
+# Security Architecture (`src/lics/security`)
 
 ## Visualising the security model 
 ```
