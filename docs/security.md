@@ -1,10 +1,9 @@
-#Visualising the security model 
+# Security Architecture
+2
+## Visualising the security model 
 ```
-  [ UNTRUSTED ZONE ]                                      [ TRUSTED ZONE ]
-  (Probabilistic AI)                                   (Deterministic Python)
-
   ┌────────────────┐
-  │  User Request  │  "Delete old.zip in Downloads"
+  │  User Request  │  "Delete temp.txt in Downloads"
   └───────┬────────┘
           │
           ▼
@@ -14,7 +13,7 @@
           │ creates
           ▼
   ┌─────────────────────────────────────────────┐
-  │ ActionProposal (frozen=True)                │  ◀── Laminated Paperwork (actions.py)
+  │ ActionProposal (frozen=True)                │  ◀── Paperwork (actions.py)
   │ • action_type: ActionType.DELETE_FILE       │
   │ • target: "/home/username/Downloads/old.zip"│
   │ • reason: "User requested cleanup"          │
@@ -51,7 +50,7 @@
         │             │             │
         │             ▼             ▼
         │      Ask User [y/N]   Stop & Report
-        │         │       │     Reason to User
+        │         │       │     reason to User
         │       (Yes)    (No)
         ▼         ▼       │
   ┌──────────────────┐    ▼
@@ -59,8 +58,6 @@
   │ (Runs real code) │
   └──────────────────┘
 ```
-
-# Security Architecture
 
 ## Action Proposal (`actions.py`)
 Like paperwork the model has to fill out at a security station, containing:
