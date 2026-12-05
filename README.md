@@ -32,3 +32,8 @@ python -m lics
 ```bash
 python -m unittest discover -s tests
 ```
+
+## Documentation
+
+- [Security Architecture](docs/security.md)
+- [Configuration Guide](docs/config.md)
