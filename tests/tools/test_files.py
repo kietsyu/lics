@@ -55,6 +55,30 @@ Use to test the read_file tool."""
         self.tmp_delete_file_successful.touch()
         self.tmp_delete_file_unsuccessful.touch()
 
+        # Temp file/dir for rename file tool
+        # (While renaming a file, the destination's name can be set without an extension because
+        # the OS cannot distinct a file name without extension and a directory when creating it,
+        # so basically, the destination cannot be a directory. If user intention is to pass a
+        # directory to destination, it will always pass (if not existed yet) and the renamed file 
+        # will be a file without an extension.)
+        self.tmp_source_successful = self.allowed_roots / "RenameThis.txt"
+        self.tmp_source_unsuccessful = self.allowed_roots / "DontRenameThis.txt"
+        self.tmp_destination_successful = self.allowed_roots / "RenameToThis.txt"
+        self.tmp_destination_unsuccessful = self.allowed_roots / "CantRenameToThis.txt"
+        self.tmp_protected_source_rename_source = self.protected_paths / "CannotRename1.txt"
+        self.tmp_outside_allowed_roots_rename_source = self.base / "CannotxttRename2.txt"
+        self.tmp_dir_to_rename = self.allowed_roots / "CannotRenameDirByRenameFile"
+        self.tmp_destination_protected = self.protected_paths / "CannotBeADestination1.txt"
+        self.tmp_destination_outside_allowed = self.base / "CannotBeADestination2.txt"
+        self.tmp_destination_is_dir = self.allowed_roots / "DestinationExisted"
+        self.tmp_destination_parent_not_exist = self.allowed_roots / "NotExist" / "CantBeADestination3.txt"
+        self.tmp_source_successful.touch()
+        self.tmp_source_unsuccessful.touch()
+        self.tmp_protected_source_rename_source.touch()
+        self.tmp_outside_allowed_roots_rename_source.touch()
+        self.tmp_dir_to_rename.mkdir()
+        self.tmp_destination_is_dir.mkdir()
+
         # Config
         self.config_file = self.base / "audit.jsonl"
         self.config = SecurityConfig(
@@ -222,6 +246,120 @@ Use to test the read_file tool."""
             f"Unable to delete {str(self.tmp_delete_file_failed_dir_target)}: target is not a file."
         )
         self.assertTrue(self.tmp_delete_file_failed_dir_target.exists())
+
+    def test_rename_successful(self) -> None:
+        outputs: list[str] = []
+        renaming_result = filetools.rename_file(
+            source=str(self.tmp_source_successful),
+            destination=str(self.tmp_destination_successful),
+            reason="User needs to rename this file.",
+            config=self.config,
+            input_function=lambda fake_input: "Yes",
+            output_function=outputs.append
+        )
+        self.assertEqual(outputs[-1], f"Renamed {self.tmp_source_successful} to {self.tmp_destination_successful}.")
+        self.assertEqual(outputs[-3], f"Destination: {self.tmp_destination_successful}")
+        self.assertTrue(renaming_result)
+        self.assertFalse(self.tmp_source_successful.exists())
+        self.assertTrue(self.tmp_destination_successful.exists())
+
+    def test_rename_failed_user_not_approved(self) -> None:
+        outputs: list[str] = []
+        renaming_result = filetools.rename_file(
+            source=str(self.tmp_source_unsuccessful),
+            destination=str(self.tmp_destination_unsuccessful),
+            reason="User needs to rename this file.",
+            config=self.config,
+            input_function=lambda fake_input: "No",
+            output_function=outputs.append
+        )
+        self.assertEqual(outputs[-1], "Unable to rename: authorization failed.")
+        self.assertFalse(renaming_result)
+        self.assertTrue(self.tmp_source_unsuccessful.exists())
+        self.assertFalse(self.tmp_destination_unsuccessful.exists())
+
+    def test_rename_failed_invalid_source(self) -> None:
+        outputs: list[str] = []
+        fake_invalid_sources: list[str] = [
+            str(self.tmp_protected_source_rename_source),
+            str(self.tmp_outside_allowed_roots_rename_source),
+            "   ",
+        ]
+        for fake_invalid_source in fake_invalid_sources:
+            with self.subTest(fake_invalid_source=fake_invalid_source):
+                renaming_result = filetools.rename_file(
+                    source=fake_invalid_source,
+                    destination=str(self.tmp_destination_successful),
+                    reason="User needs to rename this file.",
+                    config=self.config,
+                    input_function=lambda fake_input: "Yes",
+                    output_function=outputs.append
+                )
+                self.assertEqual(outputs[-1], "Unable to rename: authorization failed.")
+                self.assertFalse(renaming_result)
+                self.assertFalse(self.tmp_destination_successful.exists())
+
+    def test_rename_failed_source_is_not_a_file(self) -> None:
+        outputs: list[str] = []
+        renaming_result = filetools.rename_file(
+            source=str(self.tmp_dir_to_rename),
+            destination=str(self.tmp_destination_successful),
+            reason="User needs to rename this file.",
+            config=self.config,
+            input_function=lambda fake_input: "Yes",
+            output_function=outputs.append
+        )
+        self.assertEqual(outputs[-1], f"Unable to rename {Path(str(self.tmp_dir_to_rename).strip()).expanduser().resolve()}: source target is not a file.")
+        self.assertEqual(outputs[-3], f"Destination: {self.tmp_destination_successful}")
+        self.assertFalse(renaming_result)
+
+    def test_rename_failed_invalid_destination_protected_and_outside_allowed(self) -> None:
+        outputs: list[str] = []
+        fake_invalid_destinations: list[str] = [
+            str(self.tmp_destination_protected),
+            str(self.tmp_destination_outside_allowed),
+            "   ",
+        ]
+        for fake_invalid_destination in fake_invalid_destinations:
+            with self.subTest(fake_invalid_destination=fake_invalid_destination):
+                renaming_result = filetools.rename_file(
+                    source=str(self.tmp_source_successful),
+                    destination=fake_invalid_destination,
+                    reason="User needs to rename this file.",
+                    config=self.config,
+                    output_function=outputs.append
+                )
+                self.assertEqual(outputs[-1], "Unable to rename: invalid destination.")
+                self.assertFalse(renaming_result)
+                self.assertTrue(self.tmp_source_successful.exists())
+
+    def test_rename_failed_destination_existed(self) -> None:
+        outputs: list[str] = []
+        renaming_result = filetools.rename_file(
+            source=str(self.tmp_source_successful),
+            destination=str(self.tmp_destination_is_dir),
+            reason="User needs to rename this file.",
+            config=self.config,
+            input_function=lambda fake_input: "Yes",
+            output_function=outputs.append
+        )
+        self.assertEqual(outputs[-1], "Unable to rename: destination target already exists.")
+        self.assertFalse(renaming_result)
+        self.assertTrue(self.tmp_source_successful.exists())
+
+    def test_rename_failed_destination_parent_does_not_exist(self) -> None:
+        outputs: list[str] = []
+        renaming_result = filetools.rename_file(
+            source=str(self.tmp_source_successful),
+            destination=str(self.tmp_destination_parent_not_exist),
+            reason="User needs to rename this file.",
+            config=self.config,
+            input_function=lambda fake_input: "Yes",
+            output_function=outputs.append
+        )
+        self.assertEqual(outputs[-1], "Unable to rename: destination target's directory does not exist.")
+        self.assertFalse(renaming_result)
+        self.assertTrue(self.tmp_source_successful.exists())
 
 
 if __name__ == '__main__':
