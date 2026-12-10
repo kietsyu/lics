@@ -141,6 +141,30 @@ class TestGate(unittest.TestCase):
             outcome="Allowed according to policy."
         )
 
+    def test_none_path_action(self) -> None:
+        output: list[str] = []
+        proposal = ActionProposal(
+            action_type=ActionType.SHOW_COMMANDS,
+            target="sudo pacman -Syu",
+            reason="User want to fully upgrade the system."
+        )
+        authorization = authorize_action(
+            proposal=proposal,
+            allowed_roots=(self.allowed_roots,),
+            protected_paths=(self.protected_paths,),
+            log_file=self.log_file,
+            input_function=lambda fake_input: "Yes",
+            output_function=output.append
+        )
+        self.assertTrue(authorization)
+        self.assertEqual(len(output), 1)
+        self._check_log_file(
+            decision=Decision.CONFIRM,
+            approved=True,
+            outcome="Approved by user confirmation."
+        )
+
+
 
 if __name__ == '__main__':
     unittest.main()

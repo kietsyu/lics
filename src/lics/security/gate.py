@@ -8,6 +8,16 @@ from lics.security.confirmation import request_confirmation
 from lics.security.policies import evaluate_policy
 
 
+PATH_ACTION: frozenset[ActionType] = frozenset(
+    {
+        ActionType.LIST_DIRECTORY,
+        ActionType.READ_FILE,
+        ActionType.DELETE_FILE,
+        ActionType.RENAME_FILE
+    }
+)
+
+
 def authorize_action(
     proposal: ActionProposal,
     allowed_roots: Sequence[Path],
@@ -28,19 +38,20 @@ def authorize_action(
         )
         record_audit_event(event=log_event, log_path=log_file)
 
-    path_result = validate_path(
-        target=proposal.target,
-        allowed_roots=allowed_roots,
-        protected_paths=protected_paths,
-    )
-    if path_result.decision is Decision.DENY:
-        output_function(path_result.reason)
-        _log(
-            decision=path_result.decision,
-            approved=None,
-            outcome="Denied by invalid path."
+    if proposal.action_type in PATH_ACTION:
+        path_result = validate_path(
+            target=proposal.target,
+            allowed_roots=allowed_roots,
+            protected_paths=protected_paths,
         )
-        return False
+        if path_result.decision is Decision.DENY:
+            output_function(path_result.reason)
+            _log(
+                decision=path_result.decision,
+                approved=None,
+                outcome="Denied by invalid path."
+            )
+            return False
 
     policy_result = evaluate_policy(
         proposal=proposal,
