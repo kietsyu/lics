@@ -9,6 +9,7 @@ from lics.security.actions import ActionProposal, ActionType
 
 DEFAULT_ALLOWED_APPS = {
     "firefox": ["firefox"],
+    "brave": ["brave-origin"],
     "chromium": ["chromium"],
     "terminal": ["foot"]
 }

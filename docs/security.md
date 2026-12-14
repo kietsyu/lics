@@ -64,6 +64,7 @@ Like paperwork the model has to fill out at a security station, containing:
 - `action_type`: The specific category of operation (defined in `ActionType`).
 - `target`: The target file, app, or command.
 - `reason`: Why the model wants to perform the action.
+- `destination`: The destination for future actions that need both a target/source and a destination (like rename, move, copy,...).
 
 ## Policy Engine (`policies.py` — The Law Book)
 The paperwork (`ActionProposal`) is checked against the policy table (`DEFAULT_POLICIES`), and the Policy Engine returns a `PolicyResult` with one of three decisions to guide the executor:

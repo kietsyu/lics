@@ -13,13 +13,15 @@ def _authorize(
     target: str,
     reason: str,
     config: SecurityConfig,
+    destination: str | None = None,
     input_function: Callable[[str], str] = input,
     output_function: Callable[[str], None] = print
 ) -> bool:
     proposal = ActionProposal(
         action_type=action_type,
         target=target,
-        reason=reason
+        reason=reason,
+        destination=destination
     )
     return authorize_action(
         proposal=proposal,
@@ -152,6 +154,7 @@ def rename_file(
         target=source,
         reason=reason,
         config=config,
+        destination=destination,
         input_function=input_function,
         output_function=output_function
     )

@@ -1,6 +1,6 @@
 import unittest
 import tempfile
-import lics.tools.files as filetools
+import lics.tools.files as filetool
 
 from pathlib import Path
 from lics.config import SecurityConfig
@@ -89,7 +89,7 @@ Use to test the read_file tool."""
         )
 
     def test_list_allowed_dir_returns_sorted(self) -> None:
-        listing_result = filetools.list_directory(
+        listing_result = filetool.list_directory(
             target=str(self.tmp_allowed_list_dir),
             reason="User needs view the content of this directory.",
             config=self.config,
@@ -101,7 +101,7 @@ Use to test the read_file tool."""
         outputs: list[str] = []
         for fake_dir in [str(self.tmp_protected_list_dir), str(self.tmp_outside_list_dir)]:
             with self.subTest(fake_dir=fake_dir):
-                listing_result = filetools.list_directory(
+                listing_result = filetool.list_directory(
                     target=fake_dir,
                     reason="User needs view the content of this directory.",
                     config=self.config,
@@ -112,7 +112,7 @@ Use to test the read_file tool."""
 
     def test_list_dir_failed_target_is_a_file(self) -> None:
         output: list[str] = []
-        listing_result = filetools.list_directory(
+        listing_result = filetool.list_directory(
             target=str(self.tmp_list_file_1),
             reason="User needs view the content of this directory.",
             config=self.config,
@@ -122,7 +122,7 @@ Use to test the read_file tool."""
         self.assertEqual(output[-1], f"Unable to list {str(self.tmp_list_file_1)}: target is not a directory.")
 
     def test_read_file_successful(self) -> None:
-        reading_result = filetools.read_file(
+        reading_result = filetool.read_file(
             target=str(self.tmp_read_file_successful),
             reason="User needs to view this file's content.",
             config=self.config,
@@ -135,7 +135,7 @@ Use to test the read_file tool."""
         )
 
     def test_read_binary_file_decodes_to_utf_8(self) -> None:
-        reading_result = filetools.read_file(
+        reading_result = filetool.read_file(
             target=str(self.tmp_read_binary_file),
             reason="User needs to view this file's content.",
             config=self.config,
@@ -145,7 +145,7 @@ Use to test the read_file tool."""
         self.assertIn("\ufffd", reading_result)
 
     def test_read_oversize_file_returns_missing_content(self) -> None:
-        reading_result = filetools.read_file(
+        reading_result = filetool.read_file(
             target=str(self.tmp_read_file_oversize),
             reason="User needs to view this file's content.",
             config=self.config,
@@ -162,7 +162,7 @@ Use to test the read_file tool."""
             "  ",
         ]:
             with self.subTest(fake_read_file=fake_read_file):
-                reading_result = filetools.read_file(
+                reading_result = filetool.read_file(
                     target=fake_read_file,
                     reason="User needs to view this file's content.",
                     config=self.config,
@@ -173,7 +173,7 @@ Use to test the read_file tool."""
 
     def test_read_failed_directory_target(self) -> None:
         output: list[str] = []
-        reading_result = filetools.read_file(
+        reading_result = filetool.read_file(
             target=str(self.tmp_dir_to_read),
             reason="User needs to view this file's content.",
             config=self.config,
@@ -187,7 +187,7 @@ Use to test the read_file tool."""
 
     def test_delete_file_successful(self) -> None:
         output: list[str] = []
-        deleting_result = filetools.delete_file(
+        deleting_result = filetool.delete_file(
             target=str(self.tmp_delete_file_successful),
             reason="User needs to delete this file.",
             config=self.config,
@@ -200,7 +200,7 @@ Use to test the read_file tool."""
 
     def test_delete_file_failed_not_approved(self) -> None:
         output: list[str] = []
-        deleting_result = filetools.delete_file(
+        deleting_result = filetool.delete_file(
             target=str(self.tmp_delete_file_unsuccessful),
             reason="User needs to delete this file.",
             config=self.config,
@@ -219,7 +219,7 @@ Use to test the read_file tool."""
             "  "
         ]:
             with self.subTest(fake_delete_file=fake_delete_file):
-                deleting_result = filetools.delete_file(
+                deleting_result = filetool.delete_file(
                     target=fake_delete_file,
                     reason="User needs to delete this file.",
                     config=self.config,
@@ -233,7 +233,7 @@ Use to test the read_file tool."""
 
     def test_delete_file_failed_directory_target(self) -> None:
         output: list[str] = []
-        deleting_result = filetools.delete_file(
+        deleting_result = filetool.delete_file(
             target=str(self.tmp_delete_file_failed_dir_target),
             reason="User needs to delete this file.",
             config=self.config,
@@ -249,7 +249,7 @@ Use to test the read_file tool."""
 
     def test_rename_successful(self) -> None:
         outputs: list[str] = []
-        renaming_result = filetools.rename_file(
+        renaming_result = filetool.rename_file(
             source=str(self.tmp_source_successful),
             destination=str(self.tmp_destination_successful),
             reason="User needs to rename this file.",
@@ -265,7 +265,7 @@ Use to test the read_file tool."""
 
     def test_rename_failed_user_not_approved(self) -> None:
         outputs: list[str] = []
-        renaming_result = filetools.rename_file(
+        renaming_result = filetool.rename_file(
             source=str(self.tmp_source_unsuccessful),
             destination=str(self.tmp_destination_unsuccessful),
             reason="User needs to rename this file.",
@@ -287,7 +287,7 @@ Use to test the read_file tool."""
         ]
         for fake_invalid_source in fake_invalid_sources:
             with self.subTest(fake_invalid_source=fake_invalid_source):
-                renaming_result = filetools.rename_file(
+                renaming_result = filetool.rename_file(
                     source=fake_invalid_source,
                     destination=str(self.tmp_destination_successful),
                     reason="User needs to rename this file.",
@@ -301,7 +301,7 @@ Use to test the read_file tool."""
 
     def test_rename_failed_source_is_not_a_file(self) -> None:
         outputs: list[str] = []
-        renaming_result = filetools.rename_file(
+        renaming_result = filetool.rename_file(
             source=str(self.tmp_dir_to_rename),
             destination=str(self.tmp_destination_successful),
             reason="User needs to rename this file.",
@@ -322,7 +322,7 @@ Use to test the read_file tool."""
         ]
         for fake_invalid_destination in fake_invalid_destinations:
             with self.subTest(fake_invalid_destination=fake_invalid_destination):
-                renaming_result = filetools.rename_file(
+                renaming_result = filetool.rename_file(
                     source=str(self.tmp_source_successful),
                     destination=fake_invalid_destination,
                     reason="User needs to rename this file.",
@@ -335,7 +335,7 @@ Use to test the read_file tool."""
 
     def test_rename_failed_destination_existed(self) -> None:
         outputs: list[str] = []
-        renaming_result = filetools.rename_file(
+        renaming_result = filetool.rename_file(
             source=str(self.tmp_source_successful),
             destination=str(self.tmp_destination_is_dir),
             reason="User needs to rename this file.",
@@ -349,7 +349,7 @@ Use to test the read_file tool."""
 
     def test_rename_failed_destination_parent_does_not_exist(self) -> None:
         outputs: list[str] = []
-        renaming_result = filetools.rename_file(
+        renaming_result = filetool.rename_file(
             source=str(self.tmp_source_successful),
             destination=str(self.tmp_destination_parent_not_exist),
             reason="User needs to rename this file.",

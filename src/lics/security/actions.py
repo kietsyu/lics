@@ -17,3 +17,4 @@ class ActionProposal:
     action_type: ActionType
     target: str
     reason: str
+    destination: str | None = None
