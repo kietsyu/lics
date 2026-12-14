@@ -1,7 +1,11 @@
 # Security Architecture (`src/lics/security`)
 
-## Visualising the security model 
-```
+# Visualising the Security & Execution Model
+
+```text
+  [ UNTRUSTED ZONE ]                                      [ TRUSTED ZONE ]
+  (Probabilistic AI)                                   (Deterministic Python)
+
   ┌────────────────┐
   │  User Request  │  "Delete temp.txt in Downloads"
   └───────┬────────┘
@@ -12,51 +16,59 @@
   └───────┬────────┘
           │ creates
           ▼
-  ┌─────────────────────────────────────────────┐
-  │ ActionProposal (frozen=True)                │  ◀── Paperwork (actions.py)
-  │ • action_type: ActionType.DELETE_FILE       │
-  │ • target: "/home/username/Downloads/old.zip"│
-  │ • reason: "User requested cleanup"          │
-  └───────────────────┬─────────────────────────┘
+  ┌──────────────────────────────────────────────────────┐
+  │ ActionProposal (frozen=True)                         │  ◀── Paperwork (actions.py)
+  │ • action_type: ActionType.DELETE_FILE                │
+  │ • target: "/home/username/Downloads/temp.txt"        │
+  │ • reason: "User requested cleanup"                   │
+  │ • destination: None (used for RENAME_FILE)           │
+  └───────────────────┬──────────────────────────────────┘
                       │ passed into
                       ▼
-  ┌─────────────────────────────────────────────────────────┐
-  │ Policy Engine: evaluate(proposal) -> PolicyResult       │  
-  │                                                         │
-  │  Step 1: Input Validation                               │
-  │  └─ Is target empty or whitespace? ──(Yes)──▶ DENY      │
-  │                                                         │
-  │  Step 2: Path Validation                                │
-  │  ├─ target in allowed_roots ──────────────────▶ ALLOW   │
-  │  ├─ target in protected_paths/outside paths ──▶ DENY    │  ◀── Security Guard (policies.py)
-  │  └─ Path manipulation attacks ────────────────▶ DENY    │
-  │                                                         │
-  │  Step 3: Rule Table Lookup (dict[ActionType, Decision]) │
-  │  ├─ READ_FILE / LIST_DIRECTORY ───────────────▶ ALLOW   │
-  │  ├─ RENAME / DELETE / LAUNCH / POWER / SHOW ──▶ CONFIRM │
-  │  └─ Not found in table (Default Deny) ────────▶ DENY    │
-  └───────────────────┬─────────────────────────────────────┘
-                      │ outputs
+  ┌──────────────────────────────────────────────────────┐
+  │ Tool Registry: execute_proposal(proposal, config)    │  ◀── Switchboard (registry.py)
+  │ • Loads SecurityConfig (config.py / policy.toml)     │
+  │ • Routes to matching adapter (_handler_*)            │
+  │ • Fails closed if action_type is unregistered        │
+  └───────────────────┬──────────────────────────────────┘
+                      │ calls
                       ▼
-  ┌─────────────────────────────────────────────────────────┐
-  │ PolicyResult (frozen=True)                              │  ◀── Stamped Slip (decisions.py)
-  │ • decision: Decision.CONFIRM  (ALLOW | CONFIRM | DENY)  │
-  │ • reason: "Deleting files requires user confirmation."  │
-  └───────────────────┬─────────────────────────────────────┘
-                      │
-        ┌─────────────┼─────────────┐
-        ▼             ▼             ▼
-  [Decision.ALLOW] [Decision.CONFIRM] [Decision.DENY]
-        │             │             │
-        │             ▼             ▼
-        │      Ask User [y/N]   Stop & Report
-        │         │       │     reason to User
-        │       (Yes)    (No)
-        ▼         ▼       │
-  ┌──────────────────┐    ▼
-  │  Tool Executor   │  Abort
-  │ (Runs real code) │
-  └──────────────────┘
+  ┌──────────────────────────────────────────────────────┐
+  │ Security Gate: authorize_action(...) -> bool         │  ◀── Central Hub (gate.py)
+  │                                                      │
+  │  Step 1: Path Validation (if in PATH_ACTION)         │
+  │  ├─ Non-path actions (LAUNCH/SHOW/POWER) ──▶ Skip    │
+  │  ├─ Empty / Protected / Outside roots ─────▶ DENY    │  ◀── Path Guard (paths.py)
+  │  └─ Canonicalized & inside allowed_roots ──▶ Pass    │
+  │                                                      │
+  │  Step 2: Policy Engine: evaluate_policy(...)         │  ◀── Law Book (policies.py)
+  │  ├─ Empty target ──────────────────────────▶ DENY    │
+  │  ├─ READ / LIST / LAUNCH ──────────────────▶ ALLOW   │
+  │  ├─ RENAME / DELETE / SHOW / POWER ────────▶ CONFIRM │
+  │  └─ Missing from policy table ─────────────▶ DENY    │
+  │                                                      │
+  │  Step 3: User Confirmation (if Decision.CONFIRM)     │  ◀── Prompt (confirmation.py)
+  │  └─ Ask User [y/N] ──(No / Empty)──────────▶ DENY    │
+  │                                                      │
+  │  Step 4: Mandatory Audit Log (EVERY exit branch)     │  ◀── Black Box (audit.py)
+  │  └─ Append UTC JSONL entry to audit.jsonl            │
+  └───────────────────┬──────────────────────────────────┘
+                      │ returns bool
+        ┌─────────────┴─────────────┐
+        ▼ (False)                   ▼ (True)
+  ┌──────────────────┐      ┌────────────────────────────┐
+  │  Abort & Return  │      │ Tool Execution             │  ◀── OS Layer (tools/)
+  │ ToolResult(False)│      │ • files.py (read/list/     │
+  └──────────────────┘      │   delete/rename)           │
+                            │ • system.py (launch/show)  │
+                            └─────────────┬──────────────┘
+                                          │ returns
+                                          ▼
+                            ┌────────────────────────────┐
+                            │ ToolResult (frozen=True)   │  ◀── Uniform Output (registry.py)
+                            │ • success: True            │
+                            │ • output: str | list | None│
+                            └────────────────────────────┘
 ```
 
 ## Action Proposal (`actions.py`)
