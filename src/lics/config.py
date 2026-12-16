@@ -21,7 +21,7 @@ def load_security_config(config_file: Path, god_mode: bool = False) -> SecurityC
     path_section = data["god_mode_paths"] if god_mode else data["paths"]
     policies_section = data["policies"]
 
-    log_file = Path(data["paths"]["log_file"])
+    log_file = Path(data["paths"]["log_file"]).expanduser()
     allowed_roots = tuple(Path(allowed) for allowed in path_section["allowed_roots"])
     protected_paths = tuple(Path(protected) for protected in path_section["protected_paths"])
     policies = {

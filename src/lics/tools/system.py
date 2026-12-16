@@ -72,7 +72,6 @@ def launch_application(
         return False
     output_function(f"Launched {app}.")
     return True
-    
 
 
 def show_command(

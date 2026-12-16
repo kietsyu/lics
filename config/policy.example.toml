@@ -5,7 +5,7 @@ log_file = "~/.local/share/lics/audit.jsonl"
 
 [god_mode_paths]
 allowed_roots = ["~"]
-protected_paths = ["/etc", "/boot", "/usr", "/var", "/sys", "/proc"]
+protected_paths = ["/etc", "/boot", "/usr", "/var", "/sys", "/proc", "~/.ssh", "~/.gnupg"]
 
 [policies]
 "file.read" = "allow"
