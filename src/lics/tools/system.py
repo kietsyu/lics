@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from lics.config import SecurityConfig
 from lics.security.gate import authorize_action
 from lics.security.actions import ActionProposal, ActionType
+from lics.security.audit import ExecutionEvent, record_execution_event
 
 
 DEFAULT_ALLOWED_APPS = {
@@ -16,11 +17,11 @@ DEFAULT_ALLOWED_APPS = {
 
 
 def _authorize(
-        proposal: ActionProposal,
-        config: SecurityConfig,
-        input_function: Callable[[str], str] = input,
-        output_function: Callable[[str], None] = print
-    ) -> bool:
+    proposal: ActionProposal,
+    config: SecurityConfig,
+    input_function: Callable[[str], str] = input,
+    output_function: Callable[[str], None] = print
+) -> bool:
     if authorize_action(
         proposal=proposal,
         allowed_roots=(Path(),),
@@ -32,6 +33,24 @@ def _authorize(
     ):
         return True
     return False
+
+
+def _log_execution(
+    action_type: ActionType,
+    target: str,
+    config: SecurityConfig,
+    success: bool,
+    outcome: str,
+    destination: str | None = None
+) -> None:
+    execution_event = ExecutionEvent.create(
+        action_type=action_type,
+        target=target,
+        destination=destination,
+        success=success,
+        outcome=outcome
+    )
+    record_execution_event(execution_event, config.log_file)
 
 
 def launch_application(
@@ -67,10 +86,26 @@ def launch_application(
             launcher(allowed_apps[app])
         else:
             subprocess.Popen(allowed_apps[app], start_new_session=True)
-    except FileNotFoundError:
-        output_function("Cannot open app: launcher not found.")
+    except OSError as oserror:
+        error = f"Cannot open app: {str(oserror)}."
+        output_function(error)
+        _log_execution(
+            action_type=ActionType.LAUNCH_APPLICATION,
+            target=app_name,
+            config=config,
+            success=False,
+            outcome=error
+        )
         return False
-    output_function(f"Launched {app}.")
+    successful = f"Launched {app}."
+    output_function(successful)
+    _log_execution(
+        action_type=ActionType.LAUNCH_APPLICATION,
+        target=app_name,
+        config=config,
+        success=True,
+        outcome=successful
+    )
     return True
 
 

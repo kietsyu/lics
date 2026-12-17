@@ -10,12 +10,12 @@ class TestSecurityModels(unittest.TestCase):
         proposal = ActionProposal(
             action_type=ActionType.READ_FILE,
             target="/home/user/Downloads/test.txt",
-            reason="User ask to summarize last notes."
+            reason="User asked to summarize last notes."
         )
 
         self.assertEqual(proposal.action_type, ActionType.READ_FILE)
         self.assertEqual(proposal.target, "/home/user/Downloads/test.txt")
-        self.assertEqual(proposal.reason, "User ask to summarize last notes.")
+        self.assertEqual(proposal.reason, "User asked to summarize last notes.")
 
     def test_action_proposal_is_immutable(self) -> None:
         proposal = ActionProposal(
@@ -25,7 +25,7 @@ class TestSecurityModels(unittest.TestCase):
         )
 
         with self.assertRaises(FrozenInstanceError):
-            proposal.target = "/home/user/.ssh/id_rsa"
+            proposal.target = "/home/user/.ssh/id_rsa" # type: ignore
 
     def test_policy_result_is_immutable(self) -> None:
         result = PolicyResult(
@@ -34,7 +34,7 @@ class TestSecurityModels(unittest.TestCase):
             )
 
         with self.assertRaises(FrozenInstanceError):
-            result.decision = Decision.ALLOW
+            result.decision = Decision.ALLOW # type: ignore
 
 
 if __name__ == '__main__':

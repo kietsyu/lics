@@ -3,13 +3,19 @@ from lics.security.actions import ActionProposal
 
 
 def request_confirmation(
-        proposal: ActionProposal,
-        input_function: Callable[[str], str] = input,
-        output_function: Callable[[str], None] = print
-    ) -> bool:
+    proposal: ActionProposal,
+    input_function: Callable[[str], str] = input,
+    output_function: Callable[[str], None] = print
+) -> bool:
 
-    output_function(f"""Action type: {proposal.action_type.value}
+    if proposal.destination is None:
+        output_function(f"""Action type: {proposal.action_type.value}
 Target: {proposal.target}
+Reason: {proposal.reason}""")
+    else:
+        output_function(f"""Action type: {proposal.action_type.value}
+Target: {proposal.target}
+Destination: {proposal.destination}
 Reason: {proposal.reason}""")
 
     try:

@@ -1,10 +1,10 @@
 # LICS
 
-Linux Intelligent Controlling System: a local assistant for Linux desktop control, programming support, and voice interaction.
+LICS (Linux Intelligent Controlling System) is a Python project for a local Linux desktop assistant. It currently provides a permission-controlled foundation for filesystem and selected system tools; the local LLM, desktop interface, and voice features are planned, not implemented.
 
 ## Current status
 
-Early development. The project currently contains a minimal runnable Python package and an automated test.
+Early development. The project includes a security gate, policy and configuration loading, authorization and execution audit logging, filesystem tools, allowlisted application launching, command display, and automated tests. The conversational loop is still an echo loop. System power actions are not yet registered.
 
 ## Setup
 
@@ -37,3 +37,6 @@ python -m unittest discover -s tests
 
 - [Security Architecture](docs/security.md)
 - [Configuration Guide](docs/config.md)
+- [Filesystem Tools](docs/tools/files.md)
+- [Tool Registry](docs/tools/registry.md)
+- [System Tools](docs/tools/system.md)

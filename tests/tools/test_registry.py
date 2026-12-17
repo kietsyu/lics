@@ -44,7 +44,7 @@ More lines for testing."""
         self.tmp_list_2.touch()
 
         self.tmp_delete_success = self.allowed_roots / "DeleteThis.txt"
-        self.tmp_delete_unsuccessful = self.protected_paths / "CcantDelete.txt"
+        self.tmp_delete_unsuccessful = self.protected_paths / "CantDelete.txt"
         self.tmp_delete_success.touch()
         self.tmp_delete_unsuccessful.touch()
 
@@ -284,7 +284,7 @@ More lines for testing."""
         action_result = self._propose_execute(
             action_type=ActionType.SYSTEM_POWER,
             target="",
-            reason="Test uregistered action.",
+            reason="Test unregistered action.",
             output_function=output_msg.append
         )
         self.assertFalse(action_result.success)

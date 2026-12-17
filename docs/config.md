@@ -1,10 +1,14 @@
-# Configuration (`config/policy.example.toml` & `src/lics/config.py`)
+# Configuration
 
-## The Configuration file (`policy.example.toml`)
-- Has 3 sections: `[paths]`, `[god_mode_paths]`, `[policies]`
+## Example configuration
+
+The example file, [policy.example.toml](../config/policy.example.toml), has three sections:
+
 - `[paths]` defines `allowed_roots`, `protected_paths`, and `log_file`.
-- `[god_mode_paths]` defines broader `allowed_roots` (`~`) and `protected_paths` while sharing `log_file` from `[paths]`.
-- `[policies]` is the policy table of Action types: Decisions.
+- `[god_mode_paths]` defines a broader set of allowed roots and protected paths. The loader continues to use `log_file` from `[paths]`.
+- `[policies]` maps action types to decisions such as `allow`, `confirm`, and `deny`. Actions without a configured policy are denied.
 
-## The Configuration loader (`config.py`)
-- `load_security_config` returns a `SecurityConfig` that provides the `allowed_roots`, `protected_paths`, `log_file`, and `policies` to `authorize_action` in `gate.py`.
+## Configuration loader
+
+[`load_security_config()`](../src/lics/config.py) returns a `SecurityConfig` containing the allowed roots, protected paths, audit-log path, and action policies. These settings are used by
+[`authorize_action()`](../src/lics/security/gate.py). Set `god_mode=True` to load the broader paths from `[god_mode_paths]`.

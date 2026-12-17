@@ -55,7 +55,7 @@ class TestGate(unittest.TestCase):
         proposal = ActionProposal(
             action_type=ActionType.READ_FILE,
             target=str(self.allowed_roots / "readthis.txt"),
-            reason="User need to read the file."
+            reason="User needs to read the file."
         )
         authorization = authorize_action(
             proposal=proposal,
@@ -141,7 +141,7 @@ class TestGate(unittest.TestCase):
             outcome="Allowed according to policy."
         )
 
-    def test_none_path_action(self) -> None:
+    def test_non_path_action(self) -> None:
         output: list[str] = []
         proposal = ActionProposal(
             action_type=ActionType.SHOW_COMMANDS,
@@ -164,6 +164,31 @@ class TestGate(unittest.TestCase):
             outcome="Approved by user confirmation."
         )
 
+    def test_gate_writes_destination_in_log(self) -> None:
+        output: list[str] = []
+        proposal = ActionProposal(
+            action_type=ActionType.RENAME_FILE,
+            target=str(self.allowed_roots / "renamethis.txt"),
+            destination=str(self.allowed_roots / "tothis.txt"),
+            reason="User needs to rename this file."
+        )
+        authorization = authorize_action(
+            proposal=proposal,
+            allowed_roots=(self.allowed_roots,),
+            protected_paths=(self.protected_paths,),
+            log_file=self.log_file,
+            input_function=lambda fake_input: "Yes",
+            output_function=output.append
+        )
+        self.assertTrue(authorization)
+        self.assertEqual(len(output), 1)
+        logs = self.log_file.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(logs), 1)
+        log = json.loads(logs[0])
+        self.assertEqual(log["destination"], str(self.allowed_roots / "tothis.txt"))
+        self.assertEqual(log["decision"], Decision.CONFIRM)
+        self.assertEqual(log["approved"], True)
+        self.assertEqual(log["outcome"], "Approved by user confirmation.")
 
 
 if __name__ == '__main__':

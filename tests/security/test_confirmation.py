@@ -9,8 +9,39 @@ class TestConfirmation(unittest.TestCase):
         return ActionProposal(
             action_type=ActionType.DELETE_FILE,
             target="/home/user/Downloads/deletethis.txt",
-            reason="User clean up unused files."
+            reason="User wants to clean up unused files."
         )
+
+    def _sample_proposal_destination(self) -> ActionProposal:
+        return ActionProposal(
+            action_type=ActionType.RENAME_FILE,
+            target="/home/user/Downloads/renamethis.txt",
+            destination="/home/user/Downloads/tothis.txt",
+            reason="User needs to rename a file."
+        )
+
+    def test_approved_and_proposal_summary_with_destination(self) -> None:
+        proposal = self._sample_proposal_destination()
+
+        for approval in ["y", "YEs", " y ", " yeS "]:
+            with self.subTest(answer=approval):
+                output: list[str] = []
+                confirmation = request_confirmation(
+                    proposal=proposal,
+                    input_function=lambda _user_approval: approval,
+                    output_function=output.append
+                )
+
+                self.assertTrue(confirmation)
+                self.assertEqual(
+                    output,
+                    [
+                        "Action type: file.rename\n"
+                        "Target: /home/user/Downloads/renamethis.txt\n"
+                        "Destination: /home/user/Downloads/tothis.txt\n"
+                        "Reason: User needs to rename a file."
+                    ]
+                )
 
     def test_approved_and_proposal_summary(self) -> None:
         proposal = self._sample_proposal()
@@ -30,7 +61,7 @@ class TestConfirmation(unittest.TestCase):
                     [
                         "Action type: file.delete\n"
                         "Target: /home/user/Downloads/deletethis.txt\n"
-                        "Reason: User clean up unused files."
+                        "Reason: User wants to clean up unused files."
                     ]
                 )
 

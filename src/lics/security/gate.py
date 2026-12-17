@@ -32,6 +32,7 @@ def authorize_action(
         log_event = AuditEvent.create(
             action_type=proposal.action_type,
             target=proposal.target,
+            destination=proposal.destination,
             decision=decision,
             approved=approved,
             outcome=outcome

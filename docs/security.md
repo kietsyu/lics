@@ -1,10 +1,12 @@
-# Security Architecture (`src/lics/security`)
+# Security Architecture
 
-# Visualising the Security & Execution Model
+## Planned Security and Execution Model
+
+This diagram shows the intended architecture, including local LLM integration that is not implemented yet. The Python security gate and tool registry are implemented, but no LLM or conversation-to-tool orchestration connects them. The conversational loop is currently a simple echo loop.
 
 ```text
   [ UNTRUSTED ZONE ]                                      [ TRUSTED ZONE ]
-  (Probabilistic AI)                                   (Deterministic Python)
+  (Future local LLM)                                    (Deterministic Python)
 
   ┌────────────────┐
   │  User Request  │  "Delete temp.txt in Downloads"
@@ -12,7 +14,7 @@
           │
           ▼
   ┌────────────────┐
-  │   Local LLM    │  (Interprets intent, CANNOT touch OS)
+  │   Local LLM    │  (Planned: interprets intent, cannot touch OS)
   └───────┬────────┘
           │ creates
           ▼
@@ -27,7 +29,7 @@
                       ▼
   ┌──────────────────────────────────────────────────────┐
   │ Tool Registry: execute_proposal(proposal, config)    │  ◀── Switchboard (registry.py)
-  │ • Loads SecurityConfig (config.py / policy.toml)     │
+  │ • Uses SecurityConfig (config.py)                    │
   │ • Routes to matching adapter (_handler_*)            │
   │ • Fails closed if action_type is unregistered        │
   └───────────────────┬──────────────────────────────────┘
@@ -39,7 +41,7 @@
   │  Step 1: Path Validation (if in PATH_ACTION)         │
   │  ├─ Non-path actions (LAUNCH/SHOW/POWER) ──▶ Skip    │
   │  ├─ Empty / Protected / Outside roots ─────▶ DENY    │  ◀── Path Guard (paths.py)
-  │  └─ Canonicalized & inside allowed_roots ──▶ Pass    │
+  │  └─ Validated path(s) inside allowed roots ─▶ Pass   │
   │                                                      │
   │  Step 2: Policy Engine: evaluate_policy(...)         │  ◀── Law Book (policies.py)
   │  ├─ Empty target ──────────────────────────▶ DENY    │
@@ -50,8 +52,8 @@
   │  Step 3: User Confirmation (if Decision.CONFIRM)     │  ◀── Prompt (confirmation.py)
   │  └─ Ask User [y/N] ──(No / Empty)──────────▶ DENY    │
   │                                                      │
-  │  Step 4: Mandatory Audit Log (EVERY exit branch)     │  ◀── Black Box (audit.py)
-  │  └─ Append UTC JSONL entry to audit.jsonl            │
+  │  Step 4: Authorization audit event                   │  ◀── Audit Log (audit.py)
+  │  └─ Append a UTC JSONL event                         │
   └───────────────────┬──────────────────────────────────┘
                       │ returns bool
         ┌─────────────┴─────────────┐
@@ -72,60 +74,70 @@
 ```
 
 ## Action Proposal (`actions.py`)
-Like paperwork the model has to fill out at a security station, containing:
+An `ActionProposal` describes a requested operation:
 - `action_type`: The specific category of operation (defined in `ActionType`).
 - `target`: The target file, app, or command.
-- `reason`: Why the model wants to perform the action.
-- `destination`: The destination for future actions that need both a target/source and a destination (like rename, move, copy,...).
+- `reason`: Why the operation is being requested.
+- `destination`: An optional destination path, currently used by rename actions.
 
-## Policy Engine (`policies.py` — The Law Book)
-The paperwork (`ActionProposal`) is checked against the policy table (`DEFAULT_POLICIES`), and the Policy Engine returns a `PolicyResult` with one of three decisions to guide the executor:
-- Read-only actions (e.g., `READ_FILE`) -> `ALLOW`
-- Blank or invalid target -> `DENY`
-- Mutating or sensitive actions (e.g., `DELETE_FILE`) -> `CONFIRM`
+## Policy Engine (`policies.py`)
+The policy engine checks the proposal against the configured policy table and returns a `PolicyResult`:
+- Read, list, and application-launch actions are allowed by default.
+- Rename, delete, command-display, and system-power actions require confirmation by default.
+- Blank targets and actions without a configured policy are denied.
 
 ### Path Validation (`validate_path(target, allowed_roots, protected_paths)` in `paths.py`)
-Architecturally, this is a part of the Policy Engine, but it's the Law Book of system paths (protected paths, allowed paths) - basically what can the `target` be.
-- If `target` is within allowed paths, approval is granted, return a `PolicyResult` with `decision=Decision.ALLOW`.
-- But if `target` is invalid (symlink to protected paths, file path manipulation attacks, empty,...), `validate_path()` will return a `PolicyResult` with `decision=Decision.DENY`.
-The path validation's PolicyResult will not override the Engine Policy. Both of them need to pass in order to grant `Decision.ALLOW` or `Decision.CONFIRM`.
+The security gate runs path validation before evaluating the action policy. Path validation returns `ALLOW` or `DENY`; an `ALLOW` result means the path passed this check, not that the requested action is authorized. The action policy may still require confirmation.
 
-### Visualising Path Validation Module
+- Empty targets are denied.
+- A target inside a protected path is denied.
+- A regular target must be inside an allowed root.
+- For a symlink, both the link entry and its resolved target must be inside allowed roots; either being inside a protected path causes denial.
+- Targets outside all allowed roots are denied.
+
+### Path Validation Flow
 ```
 target: str
     │
     ▼
-1. Empty Check: not target.strip() ────────────────────────(Yes)───────────▶ DENY
+1. Empty check ────────────────────────────────────────────(Yes)───────────▶ DENY
     │ (No)
     ▼
-2. Canonicalize: Path(target).expanduser().resolve()
-                 (Also canonicalize protected_paths & allowed_roots)
+2. Resolve the target
+   For symlinks, inspect both the link entry and resolved target
     │
     ▼
-3. Blacklist Check (protected_paths — MUST run first)
-   Is resolved_target inside /etc, /boot, ~/.ssh, etc.? ──────(Yes)────────▶ DENY
+3. Protected-path check
+   Is the target or symlink entry/target protected? ─────────(Yes)────────▶ DENY
     │ (No)
     ▼
-4. Whitelist Check (allowed_roots)
-   Is resolved_target inside ~/Downloads, ~/Documents, etc.? ─────(Yes)───▶ ALLOW
+4. Allowed-root check
+   Is the regular target allowed, or are both symlink paths allowed?
+   ──────────────────────────────────────────────────────────(Yes)────────▶ ALLOW
     │ (No)
     ▼
-5. Default Deny (Outside all allowed roots) ───────────────────────────────▶ DENY
+5. Default deny ──────────────────────────────────────────────────────────▶ DENY
 ```
 
 ## Decisions (`decisions.py`)
-Defines the three possible stamps (`Decision`: `ALLOW`, `DENY`, and `CONFIRM`) and the stamped slip (`PolicyResult`) that pairs a decision with a human-readable reason.
+`Decision` defines `ALLOW`, `DENY`, and `CONFIRM`. `PolicyResult` pairs a decision with a human-readable reason.
 
 ## Audit Log (`audit.py`)
-- Log template example: `{"timestamp": "2026-12-02T09:39:59.419239+00:00", "action_type": "file.delete", "target": "/home/user/Downloads/deletethis.txt", "decision": "confirm", "approved": true, "outcome": "Target deleted."}`
-- Including:
-    Time: UTC timezone - Y/M/D -> Time -> Timezone (as in template)
-    Action Type: Action Proposal's action type.
-    Target: The Action Proposal's target.
-    Decision: deny/allow/confirm
-    Approved: If Decision is confirm, `approved` is True/False depends on the user confirmation. Else, `approved=None`.
-    Outcome: Description of the action.
+Authorization and execution outcomes are written as separate JSON Lines events. Timestamps use ISO 8601 with the UTC offset.
+
+Example authorization event:
+
+```json
+{"event":"Authorization","timestamp":"2026-12-17T13:00:00+00:00","action_type":"file.delete","target":"/home/user/Downloads/example.txt","decision":"confirm","approved":true,"outcome":"Approved by user confirmation."}
+```
+
+Example execution event:
+
+```json
+{"event":"Execution","timestamp":"2026-12-17T13:00:01+00:00","action_type":"file.delete","target":"/home/user/Downloads/example.txt","success":true,"outcome":"Deleted /home/user/Downloads/example.txt."}
+```
+
+Rename events also include a `destination`. For authorization events, `approved` is `true` or `false` when confirmation was requested, and `null` otherwise. Execution events record whether the operation succeeded and its outcome.
 
 ## Gate Coordinator (`gate.py`)
-- The central coordinator that runs every security module in sequence (path validation, policy evaluation, user confirmation, and audit logging) before an action is authorized.
-- In other words, this is the connector of every security module.
+Coordinates path validation, policy evaluation, user confirmation, and authorization audit logging.
