@@ -7,12 +7,12 @@ DEFAULT_POLICIES: dict[ActionType, Decision] = {
     ActionType.READ_FILE: Decision.ALLOW,
     ActionType.LIST_DIRECTORY: Decision.ALLOW,
     ActionType.LAUNCH_APPLICATION: Decision.ALLOW,
+    ActionType.SHOW_COMMANDS: Decision.ALLOW,
 
     #CONFIRM
     ActionType.DELETE_FILE: Decision.CONFIRM,
     ActionType.SYSTEM_POWER: Decision.CONFIRM,
     ActionType.RENAME_FILE: Decision.CONFIRM,
-    ActionType.SHOW_COMMANDS: Decision.CONFIRM,
 }
 
 

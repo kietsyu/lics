@@ -58,11 +58,11 @@ More lines for testing."""
         self.tmp_source_unsuccessful_1.touch()
 
         # Config
-        self.config_file = self.base / "audit.jsonl"
+        self.log_file = self.base / "audit.jsonl"
         self.config = SecurityConfig(
             allowed_roots=(self.allowed_roots,),
             protected_paths=(self.protected_paths,),
-            log_file=self.config_file,
+            log_file=self.log_file,
             policies=DEFAULT_POLICIES
         )
 
@@ -228,7 +228,6 @@ More lines for testing."""
         self.assertTrue(Path(self.tmp_source_success).exists())
         self.assertFalse(Path(self.tmp_destination_success).exists())
         self.assertIsNone(rename_result.output)
-        self.assertEqual(output_msg, ["Unable to rename: destination required."])
 
     def test_show_command_success(self) -> None:
         output_msg: list[str] = []
@@ -241,18 +240,6 @@ More lines for testing."""
         )
         self.assertTrue(show_result.success)
         self.assertEqual(show_result.output, "uname -a")
-
-    def test_show_command_unsuccessful(self) -> None:
-        output_msg: list[str] = []
-        show_result = self._propose_execute(
-            action_type=ActionType.SHOW_COMMANDS,
-            target="uname -a",
-            reason="Show command to user before pasting.",
-            input_function=lambda fake_input: "No",
-            output_function=output_msg.append
-        )
-        self.assertFalse(show_result.success)
-        self.assertIsNone(show_result.output)
 
     def test_launch_app_success(self) -> None:
         output_msg: list[str] = []

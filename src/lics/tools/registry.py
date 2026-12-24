@@ -4,6 +4,7 @@ import lics.tools.system as systemtool
 from dataclasses import dataclass
 from collections.abc import Callable
 from lics.security.actions import ActionProposal, ActionType
+from lics.security.audit import ExecutionEvent, record_execution_event
 from lics.config import SecurityConfig
 
 
@@ -73,13 +74,9 @@ def _handler_rename_file(
     output_function: Callable[[str], None],
     launcher: Launcher | None = None
 ) -> ToolResult:
-    if not proposal.destination or not proposal.destination.strip():
-        output_function("Unable to rename: destination required.")
-        return ToolResult(success=False, output=None)
-    
     rename_result = filetool.rename_file(
         source=proposal.target,
-        destination=proposal.destination,
+        destination=proposal.destination if proposal.destination else "",
         reason=proposal.reason,
         config=config,
         input_function=input_function,
@@ -144,7 +141,16 @@ def execute_proposal(
 ) -> ToolResult:
     handler = TOOL_HANDLER.get(proposal.action_type)
     if handler is None:
-        output_function(f"No tool registered for action: {proposal.action_type.value}.")
+        output = f"No tool registered for action: {proposal.action_type.value}."
+        event = ExecutionEvent.create(
+            action_type=proposal.action_type,
+            target=proposal.target,
+            destination=proposal.destination,
+            success=False,
+            outcome=output
+        )
+        output_function(output)
+        record_execution_event(event, config.log_file)
         return ToolResult(success=False, output=None)
 
     return handler(proposal, config, input_function, output_function, launcher)

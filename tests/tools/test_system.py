@@ -133,18 +133,6 @@ class TestSystemTools(unittest.TestCase):
         self.assertTrue(showing_result)
         self.assertEqual(output[-1], "uname -a")
 
-    def test_show_commands_failed_not_approved(self) -> None:
-        output: list[str] = []
-        showing_result = show_command(
-            command="uname -a",
-            reason="User wants to review the command before applying it.",
-            config=self.config,
-            input_function=lambda fake_input: "No",
-            output_function=output.append
-        )
-        self.assertFalse(showing_result)
-        self.assertEqual(output[-1], "Show command denied: authorization failed.")
-
 
 if __name__ == '__main__':
     unittest.main()

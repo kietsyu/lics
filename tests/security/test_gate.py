@@ -159,9 +159,9 @@ class TestGate(unittest.TestCase):
         self.assertTrue(authorization)
         self.assertEqual(len(output), 1)
         self._check_log_file(
-            decision=Decision.CONFIRM,
-            approved=True,
-            outcome="Approved by user confirmation."
+            decision=Decision.ALLOW,
+            approved=None,
+            outcome="Allowed according to policy."
         )
 
     def test_gate_writes_destination_in_log(self) -> None:

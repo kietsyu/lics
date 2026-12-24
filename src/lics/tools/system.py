@@ -5,7 +5,8 @@ from collections.abc import Callable, Mapping
 from lics.config import SecurityConfig
 from lics.security.gate import authorize_action
 from lics.security.actions import ActionProposal, ActionType
-from lics.security.audit import ExecutionEvent, record_execution_event
+from lics.security.decisions import Decision
+from lics.security.audit import AuditEvent, record_audit_event, ExecutionEvent, record_execution_event
 
 
 DEFAULT_ALLOWED_APPS = {
@@ -64,7 +65,16 @@ def launch_application(
 ) -> bool:
     app = app_name.strip().lower()
     if app not in allowed_apps:
-        output_function("Cannot open app: app not allowed.")
+        error = "Cannot open app: app not allowed."
+        output_function(error)
+        event = AuditEvent.create(
+            action_type=ActionType.LAUNCH_APPLICATION,
+            target=app_name,
+            decision=Decision.DENY,
+            approved=None,
+            outcome=error
+        )
+        record_audit_event(event, config.log_file)
         return False
 
     proposal = ActionProposal(
@@ -132,4 +142,11 @@ def show_command(
         return False
 
     output_function(f"{resolved_command}")
+    _log_execution(
+        action_type=ActionType.SHOW_COMMANDS,
+        target=resolved_command,
+        config=config,
+        success=True,
+        outcome=resolved_command
+    )
     return True
