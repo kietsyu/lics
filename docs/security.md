@@ -45,8 +45,8 @@ This diagram shows the intended architecture, including local LLM integration th
   │                                                      │
   │  Step 2: Policy Engine: evaluate_policy(...)         │  ◀── Law Book (policies.py)
   │  ├─ Empty target ──────────────────────────▶ DENY    │
-  │  ├─ READ / LIST / LAUNCH ──────────────────▶ ALLOW   │
-  │  ├─ RENAME / DELETE / SHOW / POWER ────────▶ CONFIRM │
+  │  ├─ READ / LIST / LAUNCH / SHOW ───────────▶ ALLOW   │
+  │  ├─ RENAME / DELETE / POWER ───────────────▶ CONFIRM │
   │  └─ Missing from policy table ─────────────▶ DENY    │
   │                                                      │
   │  Step 3: User Confirmation (if Decision.CONFIRM)     │  ◀── Prompt (confirmation.py)
@@ -82,8 +82,8 @@ An `ActionProposal` describes a requested operation:
 
 ## Policy Engine (`policies.py`)
 The policy engine checks the proposal against the configured policy table and returns a `PolicyResult`:
-- Read, list, and application-launch actions are allowed by default.
-- Rename, delete, command-display, and system-power actions require confirmation by default.
+- Read, list, application-launch, and command-display actions are allowed by default.
+- Rename, delete, and system-power actions require confirmation by default.
 - Blank targets and actions without a configured policy are denied.
 
 ### Path Validation (`validate_path(target, allowed_roots, protected_paths)` in `paths.py`)

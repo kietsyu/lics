@@ -13,11 +13,11 @@ A frozen dataclass (`@dataclass(frozen=True)`) that standardizes all tool output
 ### Adapter Functions (`_handler_*`)
 Each tool function has a distinct signature (`target`, `app_name`, `command`, or `source` plus `destination`). Private adapters normalize those arguments into a common `ToolHandler` signature:
 - `_handler_read_file` & `_handler_list_directory`: Treat any non-`None` return (`""` or `[]` included) as `success=True`.
-- `_handler_rename_file`: Fails closed immediately if `proposal.destination` is missing or whitespace before calling `filetool.rename_file`.
+- `_handler_rename_file`: Passes `proposal.destination` (or `""` if `None`) to `filetool.rename_file`, which validates and logs missing destinations.
 - `_handler_show_command`: Maps `proposal.target` to the command.
 - `_handler_launch_app`: Maps `proposal.target` to the application name and forwards the optional `launcher` for testability.
 
 ### `execute_proposal()`
 Looks up `proposal.action_type` in `TOOL_HANDLER`:
 - If registered, invokes the matching adapter and returns its `ToolResult`.
-- If unregistered (e.g., `ActionType.SYSTEM_POWER`), emits a clear message via `output_function` and fails closed (`ToolResult(success=False, output=None)`).
+- If unregistered (e.g., `ActionType.SYSTEM_POWER`), emits a clear message via `output_function`, records an `ExecutionEvent` with `success=False`, and fails closed (`ToolResult(success=False, output=None)`).
